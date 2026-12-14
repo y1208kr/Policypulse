@@ -140,7 +140,7 @@ async function guard(policyIntent: string, revisions: any[]) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return new Response(JSON.stringify({ service: "PolicyPulse agent API", steps: ["extract", "panel", "simulate", "revise", "guard"] }), { headers: { ...CORS, "Content-Type": "application/json" } });
+  if (req.method !== "POST") return new Response(JSON.stringify({ service: "PolicyPulse agent API", steps: ["extract", "panel", "simulate", "revise", "guard"], ready: KEY.length > 0 }), { headers: { ...CORS, "Content-Type": "application/json" } });
   try {
     const body = await req.json();
     let result: unknown;
