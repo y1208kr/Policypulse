@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolicyPulse: pre-test HR policies on a synthetic workforce panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--sub:#5b6170;--line:#e4e2dc;--paper:#faf8f4;--accent:#1f5f5b;--neg:#b3412f;--pos:#2f7a4a;--warn:#b07a12}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{padding:48px 6vw 24px;border-bottom:1px solid var(--line)}
+h1{font:700 44px/1.05 Fraunces,serif;margin:0 0 10px;letter-spacing:-.5px}h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:760px;color:var(--sub);font-size:17px;margin:0}
+main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:0;min-height:70vh}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+aside{padding:28px 6vw 28px 6vw;border-right:1px solid var(--line)}@media(min-width:901px){aside{padding:28px 28px 28px 6vw}}
+section.out{padding:28px 6vw 60px 32px}
+label{display:block;font-weight:600;font-size:13px;margin:16px 0 6px;letter-spacing:.2px}
+textarea,input,select{width:100%;font:14px/1.5 Inter,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:10px;color:var(--ink)}
+textarea{min-height:230px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:600 15px Inter;cursor:pointer}
+button:disabled{opacity:.45;cursor:wait}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+h2{font:600 24px Fraunces,serif;margin:28px 0 10px}h2:first-child{margin-top:0}
+.trace{font:12.5px/1.7 "JetBrains Mono",monospace;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px;max-height:230px;overflow:auto;white-space:pre-wrap}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px}.kpi b{display:block;font:700 28px Fraunces,serif}.kpi span{font-size:12px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--sub);font-weight:600;background:#f4f2ec}
+.bar{height:8px;background:#eee;border-radius:4px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--neg)}
+.neg{color:var(--neg)}.pos{color:var(--pos)}.warn{color:var(--warn)}
+.flag{border-left:3px solid var(--warn);background:#fffaf0;padding:10px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.rev{border-left:3px solid var(--accent);background:#f2f8f7;padding:10px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.rev del{color:var(--neg)}.quote{font-style:italic;color:#333}
+.caveat{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:34px;padding-top:14px}
+.empty{color:var(--sub);padding:40px 0}
+footer{padding:20px 6vw;color:var(--sub);font-size:12px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Policy<em>Pulse</em></h1>
+  <p class="lede">An AI agent that pre-tests an HR policy draft on a synthetic workforce panel before rollout. It extracts clauses, builds a stratified panel, simulates each person's reaction, finds the groups that an average would mask, rewrites the riskiest clauses, and re-tests the revision.</p>
+</header>
+<main>
+<aside>
+  <label for="policy">Policy draft</label>
+  <textarea id="policy"></textarea>
+  <label for="context">Organization context</label>
+  <input id="context" value="A 1,200-person software and services company with offices in two cities">
+  <div class="row">
+    <div><label for="remote">Mostly remote today (%)</label><input id="remote" type="number" value="45" min="0" max="100"></div>
+    <div><label for="care">Primary caregivers (%)</label><input id="care" type="number" value="30" min="0" max="100"></div>
+  </div>
+  <div class="row">
+    <div><label for="commute">Commute over 60 min (weight)</label><input id="commute" type="number" value="20" min="0" max="100"></div>
+    <div><label for="size">Panel size</label><select id="size"><option>12</option><option selected>24</option><option>36</option></select></div>
+  </div>
+  <label for="seed">Random seed (same seed, same panel)</label><input id="seed" type="number" value="7">
+  <button id="run">Run the agent</button>
+  <p class="hint">A full run makes about 15 model calls and takes one to two minutes.</p>
+</aside>
+<section class="out" id="out">
+  <h2>Agent trace</h2>
+  <div class="trace" id="trace">Waiting for a run.</div>
+  <div id="report"><p class="empty">Results appear here after the run.</p></div>
+</section>
+</main>
+<footer>PolicyPulse is a pre-test, not a verdict. Synthetic reactions point to questions worth asking real employees; they do not replace consultation.</footer>
+<script>
+const API = "https://lprcvwyknofizaerqncx.supabase.co/functions/v1/policypulse";
+const DEMO = `Return-to-Office Policy (draft)
+1. From March 1, all employees must work from the office at least four days per week.
+2. Badge data will be reviewed monthly, and attendance will be considered in performance reviews.
+3. Exceptions require approval from a vice president.
+4. Employees who live more than 50 km from an office must relocate or move to a different role within six months.
+5. The company will provide free lunch on office days and a one-time 500 USD home-office-to-office transition allowance.`;
+document.getElementById("policy").value = DEMO;
+
+const $ = (id) => document.getElementById(id);
+const t0 = () => performance.now();
+function log(msg){ const el=$("trace"); el.textContent += (el.textContent==="Waiting for a run."?"":"\n") + msg; el.textContent = el.textContent.replace(/^Waiting for a run\.\n?/,""); el.scrollTop = el.scrollHeight; }
+async function call(step, payload){
+  const s=t0(); const r = await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({step,...payload})});
+  const j = await r.json(); if(!r.ok || j.error) throw new Error(step+": "+(j.error||r.status));
+  log(`  ${step} done in ${((t0()-s)/1000).toFixed(1)}s via ${j.model}`); return j.data;
+}
+const chunk=(a,n)=>a.reduce((o,x,i)=>(i%n?o[o.length-1].push(x):o.push([x]),o),[]);
+async function simulateAll(clauses, personas){
+  const batches = chunk(personas,6); const out=[];
+  for(let i=0;i<batches.length;i+=2){
+    const res = await Promise.all(batches.slice(i,i+2).map(b=>call("simulate",{clauses,personas:b})));
+    res.forEach(r=>out.push(...r.reactions));
+  }
+  const byId=new Map(out.map(r=>[r.id,r]));
+  return personas.map(p=>({...p, ...(byId.get(p.id)||{sentiment:0,intent:"comply",concernClauses:[],quote:"(no response)",wouldChangeMind:""})}));
+}
+const mean=(a)=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const ATTRS=["role","tenure","caregiving","commute","workMode"];
+function aggregate(rows, clauses){
+  const n=rows.length, overall=mean(rows.map(r=>r.sentiment));
+  const intents={comply:0,voice:0,quiet_withdrawal:0,exit:0}; rows.forEach(r=>intents[r.intent]=(intents[r.intent]||0)+1);
+  const clauseRisk=clauses.map(c=>{const hit=rows.filter(r=>(r.concernClauses||[]).includes(c.id)); return {...c, rate:hit.length/n, severity: hit.length? -mean(hit.map(r=>r.sentiment)):0, hitIds:hit.map(r=>r.id)};}).map(c=>({...c,score:c.rate*(1+c.severity)})).sort((a,b)=>b.score-a.score);
+  const groups=[]; ATTRS.forEach(a=>{ const vals=[...new Set(rows.map(r=>r[a]))]; vals.forEach(v=>{const g=rows.filter(r=>r[a]===v); if(g.length>=3){ const m=mean(g.map(r=>r.sentiment)); groups.push({attr:a,value:v,n:g.length,mean:m,gap:m-overall,exit:g.filter(r=>r.intent==="exit").length/g.length}); }}); });
+  const flags=groups.filter(g=>g.gap<=-0.6).sort((a,b)=>a.gap-b.gap);
+  return {n,overall,intents,clauseRisk,groups,flags};
+}
+const fmt=(x)=>(x>0?"+":"")+x.toFixed(2);
+const pct=(x)=>Math.round(x*100)+"%";
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+$("run").onclick = async () => {
+  $("run").disabled=true; $("trace").textContent=""; $("report").innerHTML='<p class="empty">Running...</p>';
+  try{
+    const policy=$("policy").value, context=$("context").value;
+    log("Step 1. Extract clauses and intent from the draft.");
+    const ex = await call("extract",{policy});
+    log(`  ${ex.clauses.length} clauses. Intent: ${ex.intent}`);
+    log("Step 2. Sample a stratified panel in code (seeded), then ground each person in a backstory.");
+    const personas = await call("panel",{size:+$("size").value, seed:+$("seed").value, context, mix:{remotePct:+$("remote").value, caregiverPct:+$("care").value, longCommutePct:+$("commute").value}});
+    log(`  ${personas.length} synthetic employees ready.`);
+    log("Step 3. Simulate each person's reaction to the draft.");
+    const before = await simulateAll(ex.clauses, personas);
+    const A = aggregate(before, ex.clauses);
+    log(`  Mean sentiment ${fmt(A.overall)}. Exit intent ${pct(A.intents.exit/A.n)}. ${A.flags.length} hidden-group flags.`);
+    let clauses=ex.clauses, rounds=[], cur=A, rows=before;
+    for(let round=1; round<=2; round++){
+      const top=cur.clauseRisk.filter(c=>c.rate>=0.2).slice(0,2);
+      if(!top.length && !cur.flags.length){ log(`Step 4. Decision: no clause above the 20% concern threshold and no flagged group. Stop.`); break; }
+      if(!top.length){ log(`Step 4. Decision: groups are flagged but no single clause crosses the threshold. Stop and report.`); break; }
+      log(`Step 4.${round} Decision: revise ${top.map(c=>c.id).join(", ")} (concern ${top.map(c=>pct(c.rate)).join(", ")}).`);
+      const evidence = rows.filter(r=>(r.concernClauses||[]).some(id=>top.some(c=>c.id===id))).map(r=>({group:`${r.role}; ${r.caregiving}; ${r.commute}; ${r.workMode}`,quote:r.quote,wants:r.wouldChangeMind}));
+      const targets = top.map(c=>({id:c.id,text:c.text,concernRate:c.rate,flaggedGroups:cur.flags.slice(0,3).map(f=>`${f.value} (gap ${fmt(f.gap)})`)}));
+      const rv = await call("revise",{intent:ex.intent, clauses, targets, evidence});
+      log(`  Intent guard: an independent check reviews ${rv.revisions.length} proposed edits.`);
+      const gd = await call("guard",{intent:ex.intent, revisions:rv.revisions.map(r=>({id:r.id,original:(clauses.find(c=>c.id===r.id)||{}).text,revised:r.newText}))});
+      const ok = new Set(gd.verdicts.filter(v=>v.keepsIntent).map(v=>v.id));
+      gd.verdicts.filter(v=>!v.keepsIntent).forEach(v=>log(`  Rejected ${v.id}: ${v.reason}`));
+      const revs = rv.revisions.filter(r=>ok.has(r.id));
+      if(!revs.length){ log("  No edit passed the intent guard. Stop and report."); break; }
+      const next = clauses.map(c=>{const r=revs.find(x=>x.id===c.id); return r?{...c,text:r.newText,old:c.text,rationale:r.rationale}:c;});
+      log(`  Re-testing the revised policy on the same panel.`);
+      const after = await simulateAll(next.map(({id,text,kind})=>({id,text,kind})), personas);
+      const B = aggregate(after, next);
+      log(`  Mean sentiment ${fmt(cur.overall)} to ${fmt(B.overall)}. Exit intent ${pct(cur.intents.exit/cur.n)} to ${pct(B.intents.exit/B.n)}.`);
+      rounds.push({round, revs: next.filter(c=>c.old), before:cur, after:B});
+      const gain=B.overall-cur.overall; clauses=next.map(({id,text,kind})=>({id,text,kind})); cur=B; rows=after;
+      if(gain<0.15){ log(`  Gain ${fmt(gain)} is below 0.15. Stop iterating.`); break; }
+    }
+    log("Done.");
+    render(ex, A, before, rounds, cur, rows);
+  }catch(e){ log("Error: "+e.message); $("report").innerHTML='<p class="empty">The run stopped with an error. Try again in a minute; the free model tier limits requests per minute.</p>'; }
+  $("run").disabled=false;
+};
+
+function render(ex, A, before, rounds, final, finalRows){
+  let h = `<h2>Before revision</h2><div class="kpis">
+   <div class="kpi"><b class="${A.overall<0?'neg':'pos'}">${fmt(A.overall)}</b><span>mean sentiment (-2 to +2)</span></div>
+   <div class="kpi"><b>${pct(A.intents.voice/A.n)}</b><span>will raise concerns</span></div>
+   <div class="kpi"><b>${pct(A.intents.quiet_withdrawal/A.n)}</b><span>quiet withdrawal</span></div>
+   <div class="kpi"><b class="neg">${pct(A.intents.exit/A.n)}</b><span>start a job search</span></div></div>`;
+  h += `<h2>Clause risk</h2><table><tr><th>Clause</th><th>Text</th><th>Concern</th><th></th></tr>${A.clauseRisk.map(c=>`<tr><td>${c.id}</td><td>${esc(c.text)}</td><td>${pct(c.rate)}</td><td><div class="bar"><i style="width:${Math.min(100,c.rate*100)}%"></i></div></td></tr>`).join("")}</table>`;
+  h += `<h2>Groups the average masks</h2>`;
+  h += A.flags.length? A.flags.map(f=>`<div class="flag"><b>${esc(f.value)}</b> (${f.n} people): mean ${fmt(f.mean)}, ${fmt(f.gap)} below the panel average; exit intent ${pct(f.exit)}.</div>`).join("") : `<p>No group sits more than 0.6 below the panel average.</p>`;
+  rounds.forEach(r=>{
+    h += `<h2>Revision round ${r.round}</h2>` + r.revs.map(c=>`<div class="rev"><b>${c.id}</b><br><del>${esc(c.old)}</del><br>${esc(c.text)}<br><span class="hint">${esc(c.rationale)}</span></div>`).join("");
+    h += `<table><tr><th>Measure</th><th>Before</th><th>After</th></tr>
+      <tr><td>Mean sentiment</td><td>${fmt(r.before.overall)}</td><td>${fmt(r.after.overall)}</td></tr>
+      <tr><td>Exit intent</td><td>${pct(r.before.intents.exit/r.before.n)}</td><td>${pct(r.after.intents.exit/r.after.n)}</td></tr>
+      <tr><td>Flagged groups</td><td>${r.before.flags.length}</td><td>${r.after.flags.length}</td></tr></table>`;
+  });
+  h += `<h2>Voices from the panel</h2><table><tr><th>Person</th><th>Profile</th><th>Reaction to the original draft</th><th>Would change their mind</th></tr>${before.slice(0,12).map(r=>`<tr><td>${esc(r.name||r.id)}</td><td>${esc(r.role)}, ${esc(r.tenure)}<br><span class="hint">${esc(r.caregiving)}; ${esc(r.commute)}; ${esc(r.workMode)}</span></td><td class="quote"><span class="${r.sentiment<0?'neg':r.sentiment>0?'pos':''}">${fmt(r.sentiment)}</span> ${esc(r.quote)}</td><td>${esc(r.wouldChangeMind)}</td></tr>`).join("")}</table>`;
+  h += `<p class="caveat">How to read this. Synthetic panels approximate people; they do not measure them. In a study of 1,052 U.S. adults, simulations built from demographic attributes alone reached 60.4% accuracy on General Social Survey items, against 69.4% for simulations grounded in interviews (Park et al., 2024, arXiv:2411.10109). PolicyPulse therefore grounds each person in a backstory, reports group gaps instead of one score, and treats every result as a list of questions to test with real employees.</p>`;
+  $("report").innerHTML = h;
+}
+</script>
+</body>
+</html>
