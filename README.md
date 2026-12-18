@@ -2,6 +2,8 @@
 
 PolicyPulse is an AI agent that pre-tests an HR policy draft on a synthetic workforce panel before the policy reaches real employees.
 
+Live demo: https://y1208kr.github.io/Policypulse/web/
+
 HR teams usually learn how a policy lands only after rollout, through attrition, grievances, and quiet disengagement. A survey before rollout is slow, and a single average score can mask the groups that carry most of the cost. PolicyPulse gives a policy author a fast first read: which clauses drive resistance, which groups an average would mask, and which rewrite keeps the policy's intent while lowering the damage.
 
 ## What the agent does
