@@ -44,7 +44,7 @@ async function gemini(prompt: string, schema: Json, temperature = 0.7): Promise<
           lastErr = "unparseable model output";
         }
       } else {
-        lastErr = `${model} HTTP ${r.status}`;
+        lastErr = `${model} HTTP ${r.status}: ${(await r.text()).slice(0, 240)}`;
         if (r.status === 429 || r.status >= 500) await new Promise((s) => setTimeout(s, 1500 * (attempt + 1)));
       }
     }
